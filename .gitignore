@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.DS_Store
+.test-results/
+
+# Local production archive and separate hosted site checkout
+/Art Direction/
+/captures/
+/Review.html
+/DEVELOPMENT.local.md
+/sites/
+/.codex-attachments/
+
+.env
+.env.*
+*.log

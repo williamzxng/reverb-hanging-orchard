@@ -1,0 +1,35 @@
+{
+  "name": "reverb-hanging-orchard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "detail": "node scripts/detail.mjs",
+    "build": "npm run detail && vite build && node scripts/standalone.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "report": "node scripts/benchmark-report.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test",
+    "playtest": "node scripts/playtest.mjs",
+    "capture": "node scripts/capture.mjs",
+    "reel": "node scripts/reel.mjs",
+    "review": "node scripts/check-review.mjs",
+    "listen": "node scripts/listen.mjs",
+    "gallery": "node scripts/gallery.mjs",
+    "compare": "node scripts/compare-motion.mjs",
+    "study": "node scripts/arm-study.mjs",
+    "plates": "node scripts/turntable.mjs captures/models --webp",
+    "reach": "node scripts/reach-audit.mjs",
+    "camera": "node scripts/camera-audit.mjs",
+    "contacts": "node scripts/contact-audit.mjs 30 --check && node scripts/contact-audit.mjs 60 --check && node scripts/contact-audit.mjs 120 --check"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "meshoptimizer": "1.3.0",
+    "playwright-core": "1.65.2",
+    "vite": "7.3.8"
+  }
+}

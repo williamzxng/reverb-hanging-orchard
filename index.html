@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>REVERB · Hanging Orchard</title>
+  <meta name="theme-color" content="#101815">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23151d19' stroke='%23e4c389' cx='20' cy='20' r='19'/%3E%3Cpath fill='%23ffe6b9' d='m20 4 4 16-4 16-4-16zM5 10l9 7 1 10-6-6zM35 10l-9 7-1 10 6-6z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/game.css">
+</head>
+<body>
+  <canvas id="game" tabindex="0" aria-label="Reverb. Move with WASD, tap J or left click to strike, hold and release for a charged draw, deflect with K, roll with space, jump with Q, repair with E. Escape to pause."></canvas>
+  <div id="overlay">
+    <div id="damage"></div>
+    <div id="meters" aria-label="Reed">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#101916e0" stroke="#efd6a3" stroke-width="1.3"/><circle r="25" cx="32" cy="32" stroke="#f8dfb1" stroke-width="1.6" fill="none" stroke-dasharray="31 8.27" transform="rotate(-37 32 32)"/><path fill="#ffeac1" d="M32 13l4 18-4 20-4-20zM15 21l10 7 2 12-7-8zM49 21l-10 7-2 12 7-8z"/></svg>
+      <div id="player-bars">
+        <div class="bar"><i id="life"></i></div><div class="thermal" id="guardMeter" role="meter" aria-label="Guard remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="guard"></i></div>
+        <div id="cells" aria-label="Repairs"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <div id="tracking" hidden aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="8.9" stroke="#1e1814" opacity=".69" stroke-width="3.1" stroke-dasharray="9 4.98" stroke-dashoffset="4.5"/>
+        <circle cx="12" cy="12" r="8.9" stroke="#fff3d9" stroke-width="1.75" stroke-dasharray="9 4.98" stroke-dashoffset="4.5"/>
+        <path d="M12 9 14.5 12 12 15 9.5 12Z" fill="#fff4d8"/>
+      </svg>
+    </div>
+    <div id="readout" aria-live="polite"></div>
+    <div id="watching" hidden>Replay <span>· Move to take over</span></div>
+    <div id="boss">
+      <div id="tell"></div>
+      <div class="name">Sump King</div>
+      <div class="boss-frame"><div class="bar"><i id="boss-life"></i></div></div>
+      <div class="stability"><i id="pressure"></i></div>
+    </div>
+    <div id="tips"><span><kbd>WASD</kbd> Move</span><span><kbd>J</kbd> Strike · Hold to charge</span><span><kbd>K</kbd> Deflect</span><span><kbd>Space</kbd> Roll</span><span><kbd>Q</kbd> Jump</span><span><kbd>E</kbd> Repair</span></div>
+    <div id="fps" hidden></div>
+  </div>
+  <div id="controls">
+    <button id="audio" title="Toggle sound (M)" aria-label="Toggle sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="sound" d="M16 8.6q3.5 3.4 0 6.8M19 6q6 6 0 12"/><path class="silent" d="m16 9 6 6m0-6-6 6"/></svg></button>
+    <button id="menu" title="Pause and settings (Esc)" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="touch">
+    <div id="pad" aria-hidden="true">
+      <i></i>
+      <svg viewBox="0 0 100 100" fill="currentColor">
+        <path d="M50 4l5 5-5-1.5L45 9zM96 50l-5 5 1.5-5-1.5-5zM50 96l-5-5 5 1.5 5-1.5zM4 50l5-5-1.5 5L9 55z"/>
+      </svg>
+    </div>
+    <div id="skills">
+      <button data-key="repair">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>
+        Heal
+      </button>
+      <button data-key="jump">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-7 8 7M6 18l6-5 6 5"/></svg>
+        Jump
+      </button>
+      <button data-key="parry" aria-label="Tap to parry, hold to guard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 6c0 8-3 12-9 16C6 18 3 14 3 6zM12 7v9"/></svg>
+        Parry
+      </button>
+      <button data-key="roll">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8.5 8.5 0 1 1 2 9m9-6 5 3 3-5M2 13h9"/></svg>
+        Roll
+      </button>
+      <button data-key="attack" aria-label="Tap to strike, hold to charge">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14 17 4l5-2-2 5-10 10M4 12l8 8m-4-4-5 5"/></svg>
+        Strike <small>Hold</small>
+      </button>
+    </div>
+  </div>
+  <div id="panel" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="paneltitle">
+      <div class="eyebrow" id="chapter">Reverb &nbsp; / &nbsp; Hanging Orchard</div>
+      <h1 id="paneltitle">Paused</h1>
+      <p id="outcome"></p>
+      <div id="settings">
+        <ul>
+          <li>Move around the boss <b data-touch="Stick">W A S D</b></li>
+          <li>Strike · hold to charge <b data-touch="Strike">J &nbsp; / &nbsp; Left click</b></li>
+          <li>Deflect · hold to guard <b data-touch="Parry">K &nbsp; / &nbsp; Right click</b></li>
+          <li>Roll in motion <b data-touch="Roll">Space</b></li>
+          <li>Jump · strike in the air <b data-touch="Jump then Strike">Q &nbsp; / &nbsp; Q then J</b></li>
+          <li>Repair <b data-touch="Heal">E</b></li>
+        </ul>
+        <p><strong>Blue is guard.</strong> Blocks drain it. At zero your guard breaks. Deflect just before impact to refill it, or lower the blade to recover faster. For a charged cut, release when the hilt flashes.</p>
+        <label>Graphics <select id="quality"><option value="auto">Adaptive</option><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high" selected>High</option></select></label>
+        <label>Rain <select id="rain"><option value="1.85">Downpour</option><option value="1">Shower</option><option value="0">After rain</option></select></label>
+        <label>Vignette <select id="shade"><option value="off">Off</option><option value="lens" selected>Lens only</option><option value="original">Original</option></select></label>
+        <label>Reduce motion and flashes <input id="reduce" type="checkbox"></label>
+        <label>Show frame rate <input id="debug" type="checkbox"></label>
+        <button id="capture">Photo mode <b>V</b></button>
+        <button id="openConsole" aria-controls="console">Dev console <b>`</b></button>
+        <button id="watch">Watch duel from start <b>T</b></button>
+        <small id="status"></small>
+      </div>
+      <div class="actions"><button id="resume">Resume</button><button id="reset">Restart</button><button id="inspectEnd" hidden>Photo mode</button></div>
+    </section>
+  </div>
+  <aside id="console" aria-label="Dev console" hidden>
+    <header><span class="console-led"></span><h2>Dev console</h2><span id="consoleFrame" aria-label="Replay frame"></span><output id="consoleClock"></output>
+      <button id="compactConsole" aria-expanded="true" title="Minimize console" aria-label="Minimize console">−</button>
+      <button id="leaveConsole" title="Close and resume (Esc)" aria-label="Close and resume">×</button>
+    </header>
+    <div id="consoleStats">
+      <div><span>Reed</span><strong id="reedAction"></strong><span id="reedGuard"></span></div>
+      <div><span>King</span><strong id="kingAction"></strong><span id="kingRange"></span></div>
+      <div><span>Render</span><strong id="consoleFPS"></strong><span id="waterStats"></span></div>
+    </div>
+    <div class="console-controls">
+      <button id="consolePlay">Play</button>
+      <button data-command="step" title="Advance 1/60 second">Step</button>
+      <button data-command="speed .25">¼×</button><button data-command="speed .5">½×</button><button data-command="speed 1">1×</button>
+    </div>
+    <div class="console-cues">
+      <select id="consoleCue" aria-label="Replay moment">
+        <option value="air">Air contact</option><option value="trade">Traded hits</option><option value="run">Run</option><option value="leap">Leap</option>
+        <option value="deflect">Deflection</option><option value="catch">King’s catch</option><option value="repair">Repair</option><option value="draw">Draw</option>
+        <option value="slice">Draw contact</option><option value="slam">Slam</option><option value="guard">Block</option>
+        <option value="end">Salute</option><option value="pose">Final pose</option>
+        <option value="fall">Last hit</option><option value="loss">Reed fallen</option>
+      </select>
+      <button id="seekCue">Go to frame</button><button id="consoleOrbit" title="Orbit this frozen frame">Orbit</button>
+    </div>
+    <div id="consoleLog" role="log" aria-label="Recent events and commands"></div>
+    <form id="consoleForm" autocomplete="off"><span aria-hidden="true">›</span><input id="consoleLine" maxlength="60" autocapitalize="off" spellcheck="false" aria-label="Console command" placeholder="Type help for commands"><button>Run</button></form>
+  </aside>
+  <div id="photo" hidden>
+    <div class="framer" role="toolbar" aria-label="Photo mode">
+      <button data-focus="0">1 · Reed</button><button data-focus="1">2 · King</button><button data-focus="2">3 · Orchard</button>
+      <button data-focus="3">4 · Grip</button><button data-focus="4">5 · Helmet</button><button data-focus="5">6 · Optics</button>
+      <button data-focus="6">7 · Sword arm</button>
+      <button id="photoHide">H · Hide</button><button id="photoExit">Exit</button>
+    </div>
+    <span>Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Shift-drag to pan &nbsp; · &nbsp; Double-click to toggle controls</span>
+  </div>
+  <div id="loading"><div class="eyebrow">Reverb</div><div class="beam"></div><p id="message">Hanging Orchard</p></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
